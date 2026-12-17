@@ -4,6 +4,6 @@
  * The anon key is designed for browser use. Never place a service_role key in this file.
  */
 window.REC_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://iovzmeblcbzhxwzacszi.supabase.co",
+  supabaseAnonKey: "sb_publishable_WJQw9gN0Y3v5_zteIKDr9g_XeXHW4BH"
 };
