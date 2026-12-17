@@ -15,7 +15,8 @@
 - `assets/css/style.css` — 공통 디자인 및 반응형 스타일
 - `assets/js/config.js` — Supabase 프로젝트 설정
 - `assets/js/` — 공통 UI, 데이터 조회, 관리자 기능
-- `assets/images/yongsan-rail-high-school-logo.webp` — 제공받은 학교 로고
+- `assets/images/yongsan-rail-high-school-logo.webp` — 제공받은 원본 색상 로고(투명 배경)
+- `assets/images/yongsan-rail-high-school-logo-light.webp` — 어두운 배경에서 식별되도록 밝은 색으로 변환한 로고(투명 배경)
 - `supabase/schema.sql` — 테이블·권한·스토리지 설정 SQL
 
 ## 1. Supabase 연결
