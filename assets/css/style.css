@@ -296,3 +296,40 @@ img { max-width: 100%; display: block; }
   .form-row { grid-template-columns: 1fr; gap: 0; }
 }
 .member-role { min-height: 31px; padding: 4px 7px; border: 1px solid #dce2ea; border-radius: 3px; color: #4b5769; background: white; font-size: 10px; }
+/* 메인 페이지 학과 분야 배치 수정 */
+.intro-points {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    width: 100%;
+}
+
+.intro-point {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    min-width: 0;
+    padding: 20px 0;
+    border-top: 1px solid #d5d5d5;
+}
+
+.intro-point strong {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 16px;
+    color: #182033;
+}
+
+.intro-point span {
+    display: block;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #7b8491;
+}
+
+@media (max-width: 600px) {
+    .intro-points {
+        grid-template-columns: 1fr !important;
+    }
+}
