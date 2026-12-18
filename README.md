@@ -90,3 +90,18 @@ where id = (
 이 첫 버전에는 학과의 공식 교육과정표, 교과목명, 학과 연혁, 실제 활동 사진과 연락처가 제공되지 않아 임의로 확정하지 않았습니다. 해당 정보는 학교·학과에서 확인한 자료로 교체해 주세요. 학교 로고와 학교 명칭을 외부 공개 사이트에 사용하는 경우 학교 담당 교사의 검토와 공개 승인을 먼저 받는 것을 권장합니다.
 
 또한 학교 공식 홈페이지와 혼동되지 않도록 운영 주체와 문의 경로를 푸터에 명확히 표시해 주세요.
+
+
+## 7. 문의·상담하기 설정
+
+문의 창은 공통 상단 메뉴에 표시되며, 접수 내용은 Supabase `contact_inquiries` 테이블에 저장됩니다. 관리자 페이지의 **문의·상담** 메뉴에서 내용을 확인하고 처리 상태를 변경할 수 있습니다.
+
+1. Supabase SQL Editor에서 `supabase/schema.sql`의 8번 문의 테이블 SQL을 실행합니다(기존 전체 스키마를 이미 적용했다면 8번 블록만 실행).
+2. 이메일 알림은 Supabase Edge Function `notify-contact`와 Resend를 사용합니다. Supabase CLI로 함수를 배포한 뒤 다음 secrets를 설정하세요.
+   - `RESEND_API_KEY`: Resend API 키
+   - `CONTACT_NOTIFY_EMAIL`: 문의 알림을 받을 담당자 이메일
+   - `CONTACT_FROM_EMAIL`: Resend에서 인증한 발신 이메일(예: `학과 문의 <notice@your-domain.kr>`)
+   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase 서버 측 service role 키(Edge Function secret에만 저장하며 브라우저 코드나 GitHub 파일에는 절대 넣지 않습니다.)
+3. Edge Function을 `notify-contact` 이름으로 배포합니다. `SUPABASE_URL`과 `SUPABASE_ANON_KEY`는 Supabase 함수 환경에서 제공되는 값을 사용합니다.
+
+이메일 설정이 아직 없더라도 문의 데이터는 먼저 저장됩니다. 이 경우 방문자에게 이메일 알림 미설정 안내가 표시되며, 관리자는 관리자 페이지에서 문의를 확인할 수 있습니다. 실제 운영 전에는 개인정보 수집·이용 안내와 보관·파기 기간을 학교 담당자와 검토해 주세요.

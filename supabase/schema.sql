@@ -282,3 +282,35 @@ using (bucket_id = 'department-media' and public.is_admin());
 -- update public.profiles
 -- set role = 'super_admin'
 -- where id = (select id from auth.users where email = 'YOUR_EMAIL@example.com');
+
+
+-- 8) Public contact / consultation inquiries -------------------------------
+create table if not exists public.contact_inquiries (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 60),
+  phone text not null check (char_length(phone) between 1 and 30),
+  email text,
+  category text not null check (char_length(category) between 1 and 60),
+  subject text not null check (char_length(subject) between 1 and 120),
+  message text not null check (char_length(message) between 1 and 4000),
+  status text not null default 'new' check (status in ('new','in_progress','answered','closed')),
+  admin_note text,
+  notification_sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.contact_inquiries enable row level security;
+drop policy if exists "contact_inquiries_public_insert" on public.contact_inquiries;
+create policy "contact_inquiries_public_insert" on public.contact_inquiries
+  for insert to anon, authenticated with check (status = 'new' and admin_note is null);
+drop policy if exists "contact_inquiries_staff_read" on public.contact_inquiries;
+create policy "contact_inquiries_staff_read" on public.contact_inquiries
+  for select to authenticated using (public.is_editor());
+drop policy if exists "contact_inquiries_admin_update" on public.contact_inquiries;
+create policy "contact_inquiries_admin_update" on public.contact_inquiries
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "contact_inquiries_admin_delete" on public.contact_inquiries;
+create policy "contact_inquiries_admin_delete" on public.contact_inquiries
+  for delete to authenticated using (public.is_admin());
+grant insert on public.contact_inquiries to anon, authenticated;
+grant select, update, delete on public.contact_inquiries to authenticated;
