@@ -8,6 +8,8 @@
   let galleryCache = [];
   let resourcesCache = [];
   let currentGalleryImage = "";
+  let inquiriesCache = [];
+  let selectedInquiryId = null;
 
   const roleNames = { super_admin: "최고 관리자", admin: "관리자", editor: "편집자", viewer: "열람자" };
   const isStaff = (role) => ["super_admin", "admin", "editor"].includes(role);
@@ -66,7 +68,7 @@
       ? "편집자 권한으로 접속했습니다. 게시물과 자료를 등록·수정할 수 있으며 삭제 및 구성원 권한 관리는 제한됩니다."
       : "관리자 권한으로 접속했습니다. 공개 홈페이지에 표시되는 게시물과 자료를 관리할 수 있습니다.";
     $("members-tab").hidden = currentProfile.role !== "super_admin";
-    await Promise.all([loadPosts(), loadGallery(), loadResources()]);
+    await Promise.all([loadPosts(), loadGallery(), loadResources(), loadInquiries()]);
     if (currentProfile.role === "super_admin") await loadMembers();
   }
 
@@ -100,6 +102,33 @@
     const { data, error } = await client.from("profiles").select("id,full_name,role,created_at").order("created_at", { ascending: true });
     if (error) { $("members-table").innerHTML = `<div class="empty-state">구성원 조회 실패: ${escapeHTML(error.message)}</div>`; return; }
     $("members-table").innerHTML = data?.length ? `<table class="admin-table"><thead><tr><th>이름</th><th>가입일</th><th>권한</th><th>저장</th></tr></thead><tbody>${data.map((member) => `<tr><td>${escapeHTML(member.full_name || "이름 미등록")}${member.id === currentUser.id ? " (나)" : ""}</td><td>${dateLabel(member.created_at)}</td><td><select class="member-role" data-member-id="${member.id}" aria-label="${escapeHTML(member.full_name || "구성원")} 권한"><option value="viewer" ${member.role === "viewer" ? "selected" : ""}>열람자</option><option value="editor" ${member.role === "editor" ? "selected" : ""}>편집자</option><option value="admin" ${member.role === "admin" ? "selected" : ""}>관리자</option><option value="super_admin" ${member.role === "super_admin" ? "selected" : ""}>최고 관리자</option></select></td><td><button class="small-btn" data-save-role="${member.id}">권한 저장</button></td></tr>`).join("")}</tbody></table>` : `<div class="empty-state">가입한 계정이 없습니다.</div>`;
+  }
+
+
+  const inquiryStatusNames = { new: "신규", in_progress: "확인 중", answered: "답변 완료", closed: "종결" };
+  async function loadInquiries() {
+    const { data, error } = await client.from("contact_inquiries").select("*").order("created_at", { ascending: false });
+    if (error) { $("inquiries-table").innerHTML = `<div class="empty-state">문의 조회 실패: ${escapeHTML(error.message)}</div>`; return; }
+    inquiriesCache = data || [];
+    $("inquiries-table").innerHTML = inquiriesCache.length ? `<table class="admin-table"><thead><tr><th>접수일</th><th>문의자</th><th>유형</th><th>제목</th><th>상태</th><th>확인</th></tr></thead><tbody>${inquiriesCache.map((item) => `<tr><td>${dateLabel(item.created_at)}</td><td>${escapeHTML(item.name)}</td><td>${escapeHTML(item.category)}</td><td>${escapeHTML(item.subject)}</td><td><span class="status-badge ${item.status === "new" ? "off" : ""}">${inquiryStatusNames[item.status] || item.status}</span></td><td><button class="small-btn" data-open-inquiry="${item.id}">상세</button></td></tr>`).join("")}</tbody></table>` : `<div class="empty-state">접수된 문의가 없습니다.</div>`;
+  }
+  function openInquiry(id) {
+    const item = inquiriesCache.find((entry) => entry.id === id); if (!item) return;
+    selectedInquiryId = id;
+    $("inquiry-detail").hidden = false;
+    $("inquiry-detail-title").textContent = item.subject;
+    $("inquiry-detail-content").innerHTML = `<p><strong>문의자:</strong> ${escapeHTML(item.name)} / ${escapeHTML(item.phone)}</p><p><strong>이메일:</strong> ${escapeHTML(item.email || "미기재")}</p><p><strong>유형:</strong> ${escapeHTML(item.category)}</p><p style="white-space:pre-wrap;line-height:1.8">${escapeHTML(item.message)}</p>`;
+    $("inquiry-status").value = item.status;
+    $("inquiry-admin-note").value = item.admin_note || "";
+    setMessage("inquiry-message", "");
+    $("inquiry-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  async function saveInquiryStatus() {
+    if (!selectedInquiryId) return;
+    const { error } = await client.from("contact_inquiries").update({ status: $("inquiry-status").value, admin_note: $("inquiry-admin-note").value.trim(), updated_at: new Date().toISOString() }).eq("id", selectedInquiryId);
+    if (error) { setMessage("inquiry-message", `저장 실패: ${error.message}`); return; }
+    setMessage("inquiry-message", "처리 상태를 저장했습니다.", true);
+    await loadInquiries();
   }
 
   function resetPostForm() {
@@ -233,9 +262,11 @@
     $("post-reset").addEventListener("click", resetPostForm);
     $("gallery-reset").addEventListener("click", resetGalleryForm);
     $("resource-reset").addEventListener("click", resetResourceForm);
+    $("save-inquiry-status")?.addEventListener("click", saveInquiryStatus);
 
     document.addEventListener("click", async (event) => {
       const target = event.target;
+      if (target.dataset.openInquiry) openInquiry(target.dataset.openInquiry);
       if (target.dataset.editPost) editPost(target.dataset.editPost);
       if (target.dataset.editGallery) editGallery(target.dataset.editGallery);
       if (target.dataset.editResource) editResource(target.dataset.editResource);
